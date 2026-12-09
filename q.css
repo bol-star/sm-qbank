@@ -1,0 +1,41 @@
+/* 문항 본문 (예시 틀 기준: 본문 바탕 12pt · 줄 간격 150% · 장평/자간 좁게, 표 안 10pt) */
+.qz{--fs:1;font-family:var(--serif);font-size:calc(12pt*var(--fs));line-height:1.5;letter-spacing:-.035em;color:#000}
+.qz .p{white-space:pre-wrap;word-break:keep-all;overflow-wrap:break-word;tab-size:6;min-height:1em;line-height:1.5}
+.qz .p.e{min-height:0;height:.4em}
+.qz .bx{display:inline-flex;flex-direction:column;vertical-align:middle;max-width:100%;box-sizing:border-box;text-align:left;text-indent:0;white-space:normal;margin:.15em 0;line-height:1.5}
+.qz table.tb{display:inline-table;border-collapse:collapse;vertical-align:middle;max-width:100%;table-layout:fixed;text-indent:0;white-space:normal;margin:.15em 0}
+.qz table.tb td{font-size:.8333em;line-height:1.3;overflow-wrap:normal;word-break:keep-all}
+.qz table.tb td .p{text-indent:0!important;padding-left:0!important;overflow-wrap:normal;line-height:1.3}
+.qz img.im{max-width:100%;height:auto;vertical-align:middle}
+.qz svg.cn{max-width:100%;height:auto;vertical-align:middle;overflow:visible;letter-spacing:0}
+.qz .fo{font-size:1000px;line-height:1.3;display:flex;flex-direction:column;height:100%;box-sizing:border-box;font-family:var(--serif);color:#000;text-align:left;letter-spacing:0}
+.qz .fo .p{min-height:0}
+.qz .eq{font-family:var(--serif);white-space:nowrap;font-style:normal;letter-spacing:0}
+.qz .eq .op{margin:0 .12em}
+.qz .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.9em;line-height:1.08;margin:0 .06em;text-indent:0}
+.qz .fr .nu{border-bottom:.06em solid currentColor;padding:0 .14em .02em}
+.qz .fr .de{padding:.04em .14em 0}
+.qz .chs{display:grid;grid-template-columns:minmax(0,1fr);column-gap:1.2em;row-gap:0;margin:.1em 0;white-space:normal;line-height:1.5}
+.qz .chs.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.qz .chs.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qz .chs.c1{grid-template-columns:minmax(0,1fr)}
+.qz .ch{display:block;white-space:pre-wrap;word-break:keep-all;padding-left:1.25em;text-indent:-1.25em}
+.qz .ch .cl{display:inline-block;width:1.25em;text-indent:0}
+.qz .ch .bx,.qz .ch table.tb,.qz .ch img.im,.qz .ch svg.cn{text-indent:0}
+.qz .chs.measure{display:block}
+.qz .chs.measure>.ch{display:inline-block;white-space:nowrap;padding-left:0;text-indent:0;margin-right:1em}
+.qz .miss{display:inline-block;background:repeating-linear-gradient(45deg,#eee 0 6px,#fff 6px 12px);vertical-align:middle}
+.qz .usp{white-space:break-spaces;word-break:break-all}
+/* 객관식 답 괄호 */
+.qz .ab{display:inline-block;white-space:nowrap;margin-left:.3em;text-indent:0}
+.qz .ab i{display:inline-block;width:4.6em}
+/* <풀이 과정> · <답> 칸 (예시 틀 모양) */
+.qz .sol{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:2mm;width:100%;text-align:left;text-indent:0;white-space:nowrap;margin:1.5mm 0 1mm;line-height:1.5}
+.qz .sol .ln{display:block;border-bottom:.3mm solid #000;height:7.5mm}
+.qz .sol .sl,.qz .sol .sa{align-self:end;padding-bottom:.6mm}
+.qz .sol .sa{text-align:right}
+.qz .sol .ar{display:flex;align-items:flex-end;gap:1.5mm}
+.qz .sol .ar .ln{flex:0 1 30mm;min-width:16mm}
+.qz .sol .un{padding-bottom:.6mm}
+.qz table.tb.fr1>tbody>tr>td,.qz table.tb.fr1>tr>td{font-size:1em;line-height:1.5}
+.qz table.tb.fr1 td .p{line-height:1.5}

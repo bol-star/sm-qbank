@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-2 총괄평가 문제은행</title>
+<meta name="claude:search" content="5학년 2학기 국어·수학 총괄평가 대비 문제은행. 교과와 단원, 문항 수를 고르면 상·중·하 난이도 비율(자동 또는 직접 설정)에 맞춰 문제를 뽑아 A4 두 단 시험지와 이원 분류표·모범 답안을 만들어 준다. 학교 시험지처럼 인쇄할 수 있는 시험지 생성기.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="q.css">
+<style>
+/* VOICE: 교무실 책상 위의 시험지 — 차분하고 정확하게
+   IDEA: 왼쪽은 출제 메모, 오른쪽은 실제 인쇄될 A4 시험지 그대로
+   PICTURE: 미리보기 속 시험지 자체
+   COLOUR: 종이 흰색, 먹색 글씨, 채점용 빨간 펜 한 가지
+   TYPE: 나눔고딕(화면) + 나눔명조(시험지), LAYOUT: 설정 패널 | 시험지 미리보기 */
+:root{color-scheme:light;--serif:"바탕",Batang,"Nanum Myeongjo","Noto Serif KR","Noto Serif CJK KR",serif;--sans:"Nanum Gothic","맑은 고딕","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;--dotum:"돋움",Dotum,"Nanum Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;--hdotum:"한컴돋움","HCR Dotum","돋움",Dotum,"Nanum Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;--gyeon:"HY견고딕","HYGothic-Extra","Nanum Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;
+--desk:#e9e7e1;--panel:#fff;--ink:#1d1d1f;--mute:#6b6a66;--line:#d9d6ce;--pen:#c8322a;--pen-d:#a3241d;--hi:#fbeae8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--desk);color:var(--ink);font:15px/1.5 var(--sans)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-columns:350px minmax(0,1fr);min-height:100vh}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<style>
+.side{background:var(--panel);border-right:1px solid var(--line);padding:22px 22px 28px;display:flex;flex-direction:column;gap:20px;position:sticky;top:0;height:100vh;overflow:auto}
+@media(max-width:900px){.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
+.brand h1{font-size:22px;line-height:1.2;margin:0;letter-spacing:-.02em}
+.brand p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.step h2{font-size:13px;font-weight:700;margin:0 0 8px;color:var(--mute)}
+.step h2 b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;margin-right:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;text-align:center;padding:11px 0;font-weight:700;font-size:16px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg button:focus-visible,.btn:focus-visible,.unit:focus-within{outline:3px solid var(--pen);outline-offset:2px}
+.units{display:flex;flex-direction:column;gap:6px}
+.unit{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer;min-height:44px}
+.unit:has(input:checked){border-color:var(--ink);background:#f6f5f1}
+.unit input{width:18px;height:18px;accent-color:var(--ink);margin:0}
+.unit .nm{font-size:14px;line-height:1.3}
+.unit .ct{font-size:12px;color:var(--mute);white-space:nowrap;text-align:right}
+.unit .ct i{font-style:normal;color:var(--pen)}
+.all{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}
+.linkbtn{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:13px;padding:4px 0}
+.count{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:12px;align-items:center}
+.count input[type=range]{width:100%;accent-color:var(--pen);height:32px}
+.count input[type=number]{font:700 20px var(--sans);width:84px;padding:6px 8px;border:1px solid var(--ink);border-radius:8px;text-align:right}
+.ratio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.ratio div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}
+.ratio span{display:block;font-size:12px;color:var(--mute)}
+.ratio strong{font-size:20px;font-variant-numeric:tabular-nums}
+.ratio .h strong{color:var(--pen)}
+.seg.sm{margin-bottom:12px;border-radius:9px}.seg.sm button{font-size:14px;padding:9px 0;min-height:40px;box-sizing:border-box}
+.count input:disabled{opacity:.55}
+.ratio .stp{display:none;grid-template-columns:1fr 1fr;gap:4px;margin-top:2px}
+.ratio .stp input{grid-column:1/-1;font:700 20px var(--sans);width:100%;text-align:center;border:1px solid var(--ink);border-radius:7px;padding:4px 2px;-moz-appearance:textfield}
+.ratio .stp input::-webkit-inner-spin-button{display:none}
+.ratio .stp button{all:unset;cursor:pointer;text-align:center;border:1px solid var(--line);border-radius:7px;font:700 18px var(--sans);min-height:36px;line-height:34px}
+.ratio .stp button:hover{border-color:var(--ink)}.ratio .stp button:focus-visible,.ratio .stp input:focus-visible{outline:3px solid var(--pen);outline-offset:1px}
+.ratio.manual strong{display:none}.ratio.manual .stp{display:grid}.ratio.manual div{padding:6px}
+.note{font-size:12.5px;color:var(--mute);margin:8px 0 0;line-height:1.45}
+.note.warn{color:var(--pen-d)}
+details.opt{border:1px solid var(--line);border-radius:10px;padding:2px 12px}
+details.opt summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0;min-height:44px;display:flex;align-items:center}
+.fld{display:grid;gap:4px;margin:0 0 12px}
+.fld label{font-size:13px;color:var(--mute)}
+.fld input[type=text],.fld select{font:16px var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 10px;min-height:32px}
+.chk input{width:18px;height:18px;accent-color:var(--ink)}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:10px;font-weight:800;font-size:16px}
+.btn.main{background:var(--pen);color:#fff;width:100%}
+.btn.main:hover{background:var(--pen-d)}
+.btn.ghost{border:1px solid var(--ink);background:#fff;font-size:14px;min-height:40px;padding:0 14px;font-weight:700}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+</style>
+<aside class="side" id="side">
+  <div class="brand"><h1>5학년 2학기<br>총괄평가 문제은행</h1><p>국어 577문항 · 수학 374문항, 원본 정답표의 난이도 그대로</p></div>
+  <section class="step"><h2><b>1</b>교과</h2>
+    <div class="seg" role="group" aria-label="교과 선택"><button type="button" id="sub-k" aria-pressed="true">국어</button><button type="button" id="sub-m" aria-pressed="false">수학</button></div>
+  </section>
+  <section class="step"><h2><b>2</b>단원 <span style="font-weight:400">(여러 개 고를 수 있어요)</span></h2>
+    <div class="units" id="units"></div>
+    <div class="all"><span id="unitSum">단원을 골라 주세요</span><button type="button" class="linkbtn" id="toggleAll">전체 선택</button></div>
+  </section>
+  <section class="step"><h2><b>3</b>문항 수 · 난이도</h2>
+    <div class="seg sm" role="group" aria-label="난이도 정하는 방식"><button type="button" id="mode-a" aria-pressed="true">자동 비율</button><button type="button" id="mode-m" aria-pressed="false">직접 설정</button></div>
+    <div class="count"><input type="range" id="nRange" min="1" max="50" value="25" aria-label="문항 수"><input type="number" id="nNum" min="1" max="50" value="25" aria-label="문항 수 입력"></div>
+    <div class="ratio" id="ratio" aria-live="polite">
+      <div class="h"><span>상</span><strong id="r-h">4</strong><div class="stp"><input type="number" min="0" max="50" id="m-상" aria-label="상 문항 수"><button type="button" data-d="상" data-v="-1" aria-label="상 한 문항 빼기">−</button><button type="button" data-d="상" data-v="1" aria-label="상 한 문항 더하기">+</button></div></div>
+      <div><span>중</span><strong id="r-m">13</strong><div class="stp"><input type="number" min="0" max="50" id="m-중" aria-label="중 문항 수"><button type="button" data-d="중" data-v="-1" aria-label="중 한 문항 빼기">−</button><button type="button" data-d="중" data-v="1" aria-label="중 한 문항 더하기">+</button></div></div>
+      <div><span>하</span><strong id="r-l">8</strong><div class="stp"><input type="number" min="0" max="50" id="m-하" aria-label="하 문항 수"><button type="button" data-d="하" data-v="-1" aria-label="하 한 문항 빼기">−</button><button type="button" data-d="하" data-v="1" aria-label="하 한 문항 더하기">+</button></div></div>
+    </div>
+    <p class="note" id="availNote">난이도 비율 상 16% · 중 52% · 하 32% (25문항이면 4 · 13 · 8)</p>
+  </section>
+  <details class="opt"><summary>시험지 설정</summary>
+    <div class="fld"><label for="fs">글자 크기</label><select id="fs"><option value="1" selected>작게 (예시 틀과 같은 크기)</option><option value="1.08">보통</option><option value="1.16">크게</option></select></div>
+    <p class="note" style="margin:-4px 0 12px">학교 이름은 ‘생명초등학교’, 제목은 고른 단원 이름으로 들어가요.</p>
+    <label class="chk"><input type="checkbox" id="withAns" checked>이원 분류표·모범 답안 붙이기</label>
+    <label class="chk"><input type="checkbox" id="withExp" checked>수학 풀이 붙이기</label>
+  </details>
+  <button type="button" class="btn main" id="make">시험지 만들기</button>
+</aside>
+
+<style>
+.main-area{padding:22px clamp(12px,3vw,36px) 60px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.bar{position:sticky;top:0;z-index:5;width:100%;max-width:880px;background:rgba(233,231,225,.94);backdrop-filter:blur(6px);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .info{flex:1 1 220px;font-size:13.5px;color:var(--mute)}
+.bar .info b{color:var(--ink)}
+.msg{width:100%;max-width:880px;background:var(--hi);border:1px solid #efc6c2;color:var(--pen-d);border-radius:10px;padding:10px 14px;font-size:13.5px}
+.empty{max-width:560px;margin:12vh auto 0;text-align:center;color:var(--mute)}
+.empty .paper{width:210px;height:297px;margin:0 auto 22px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 28px rgba(0,0,0,.08);padding:18px 16px;display:grid;grid-template-rows:auto 1fr;gap:10px}
+.empty .paper i{display:block;height:26px;border:3px double #888}
+.empty .paper u{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:linear-gradient(90deg,transparent calc(50% - .5px),#bbb calc(50% - .5px),#bbb calc(50% + .5px),transparent 0)}
+.empty .paper u span{display:block;background:repeating-linear-gradient(#fff 0 9px,#d8d8d8 9px 11px)}
+.empty h2{color:var(--ink);font-size:20px;margin:0 0 6px}
+.sheets{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
+.scaler{width:210mm;transform-origin:top center}
+.page,.ansdoc{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1),0 14px 30px rgba(0,0,0,.1)}
+#measure{position:absolute;left:-10000px;top:0;visibility:hidden}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:20;padding:16px}
+.dlg>div{background:#fff;border-radius:14px;padding:22px;max-width:420px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg h3{margin:0 0 8px;font-size:18px}
+.dlg p{margin:0 0 16px;color:var(--mute);font-size:14px}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+</style>
+<main class="main-area">
+  <div class="bar" id="bar" hidden>
+    <div class="info" id="info"></div>
+    <button type="button" class="btn ghost" id="redo">다시 뽑기</button>
+    <button type="button" class="btn ghost" id="hwp">한글 파일 받기</button>
+    <button type="button" class="btn main" id="print" style="width:auto">인쇄하기</button>
+  </div>
+  <div class="msg" id="msg" hidden></div>
+  <div class="empty" id="empty"><div class="paper" aria-hidden="true"><i></i><u><span></span><span></span></u></div><h2>교과와 단원을 고르고 ‘시험지 만들기’를 눌러 주세요</h2><p>A4 두 단 시험지로 바로 인쇄할 수 있게 쪽을 나눠 보여 드려요. 문항마다 ‘바꾸기’로 같은 단원·같은 난이도의 다른 문제로 교체할 수 있어요.</p></div>
+  <div class="sheets" id="sheets"></div>
+</main>
+</div>
+
+<style>
+/* ===== 시험지 (인쇄 레이아웃: 원본 틀 기준 A4, 위 17mm · 좌우 13mm, 두 단 간격 10mm, 점선 단 구분선) ===== */
+.page{width:210mm;height:297mm;position:relative;padding:15mm 13mm 0;overflow:hidden}
+.ph{display:grid;grid-template-columns:30mm minmax(0,1fr) 46mm;align-items:center;border:1.4mm double #5d5d5d;padding:2.5mm 4mm;margin-bottom:4mm;min-height:27mm}
+.ph .sj{font:700 18pt/1.3 var(--dotum);text-align:center;letter-spacing:.01em}
+.ph .tt{font-family:var(--hdotum);font-weight:700;text-align:center;letter-spacing:-.03em;word-break:keep-all;line-height:1.3}
+.ph .tt.n1{font-size:20pt}.ph .tt.n2{font-size:15pt}.ph .tt.n3{font-size:12.5pt}.ph .tt.n4{font-size:10.5pt}
+.ph .tt span{display:block}
+.ph .who{font:700 10pt/2 var(--dotum);letter-spacing:-.02em}
+.ph .who span{display:block;text-decoration:underline;text-underline-offset:2px;white-space:pre}
+.cols{display:grid;grid-template-columns:87mm 87mm;column-gap:10mm;position:relative}
+.cols::after{content:"";position:absolute;top:0;bottom:0;left:92mm;border-left:.25mm dotted #000}
+.col{position:relative}
+.pf{position:absolute;left:13mm;right:13mm;bottom:9mm;border-top:.5mm solid #000}
+.qb{display:grid;grid-template-columns:7mm minmax(0,1fr);position:relative}
+.qn{font-family:var(--gyeon);font-weight:800;font-size:calc(12pt*var(--fs));line-height:1.5;transform:scaleX(.82);transform-origin:left}
+.qc{min-width:0}
+.gh{font-weight:700;margin:0 0 1.5mm;line-height:1.3;word-break:keep-all;padding-left:7mm;text-indent:-7mm}
+.gb{margin:0 0 2mm}
+.gb>.p:first-child{margin-top:0}
+.sw{position:absolute;right:0;top:0;display:none;font:700 11px var(--sans);background:var(--ink);color:#fff;border:0;border-radius:6px;padding:4px 8px;cursor:pointer;z-index:2}
+.qb:hover .sw,.sw:focus-visible{display:block}
+.qb.flash{animation:fl 1.2s ease-out}
+@keyframes fl{from{background:#fde7e4}to{background:transparent}}
+/* ===== 이원 분류표·모범 답안 ===== */
+.ansdoc{width:210mm;min-height:297mm;padding:15mm 13mm 15mm;font-family:var(--serif)}
+.ansdoc h3{font:700 14pt/1.4 var(--hdotum);text-align:center;margin:0}
+.ansdoc .sub{font:700 14pt/1.6 var(--hdotum);text-align:center;margin:0 0 5mm}
+table.at{width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;table-layout:fixed;letter-spacing:-.03em}
+table.at th,table.at td{border:.25mm solid #000;padding:1.2mm 1mm;text-align:center;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}
+table.at th{background:#d9d9d9;font-family:var(--hdotum);font-weight:400;font-size:9pt}
+table.at td.l{text-align:left}
+table.at td.ans{font-size:9.5pt}
+table.at tr{break-inside:avoid}
+table.at.dense{font-size:8.3pt;line-height:1.2}table.at.dense th,table.at.dense td{padding:.7mm .8mm}
+table.at .foot td{text-align:left;padding:1.6mm 2mm}
+.fq{display:grid;grid-template-columns:8mm minmax(0,1fr);align-items:start}.fq .qz{line-height:1.45}
+table.at .eq,table.at .fr{font-size:1em}
+.ansdoc .qz{font-size:9.5pt}
+.expl{break-before:page;padding-top:2mm}
+.expl h3{margin-bottom:5mm}
+.expl .ex{display:grid;grid-template-columns:9mm minmax(0,1fr);margin:0 0 3.5mm;font-size:10pt;break-inside:avoid}
+.expl .ex>b{font-weight:400}
+@page paper{size:A4;margin:0}
+@page ans{size:A4;margin:13mm 13mm 14mm}
+@media print{
+  body{background:#fff}
+  .side,.bar,.msg,.empty,.sw,#measure{display:none!important}
+  .app{display:block}
+  .main-area{padding:0;display:block}
+  .sheets{display:block;gap:0}
+  .scaler{transform:none!important;width:auto;height:auto!important;margin:0!important}
+  .page{page:paper;box-shadow:none;break-after:page;margin:0}
+  .page.last{break-after:auto}
+  .ansdoc{page:ans;box-shadow:none;width:auto;min-height:0;padding:0;break-before:page}
+}
+</style>
+<div id="measure" class="qz"></div>
+<script src="lock.js"></script>
+<script src="layout.js"></script>
+<script src="hwp.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
