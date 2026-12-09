@@ -8,7 +8,7 @@ const PAGE = {top: 15, foot: 17, colH: 297 - 15 - 17, gap: 5, gGap: 1.5};
 let IDX = [];
 const cache = {};
 const SCHOOL = '생명초등학교';
-let st = {subj: '국어', units: {국어: [1], 수학: [1]}, n: 25, mode: 'auto', man: {상: 4, 중: 13, 하: 8}, fs: '1', withAns: true, withExp: true};
+let st = {subj: '국어', units: {국어: [1], 수학: [1]}, n: 25, mode: 'auto', man: {상: 4, 중: 13, 하: 8}, fs: '1', withAns: true, withExp: true, vary: true};
 let test = null;
 
 try { Object.assign(st, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
@@ -50,9 +50,24 @@ function loadUnit(key) {
       const pack = await loadPack(key);
       txt = txt.replace(/img\/([A-Za-z0-9_.\-]+\.(?:png|jpe?g|gif|bmp|svg))/g, (m, n) => pack[n] || m);
     }
-    return prep(JSON.parse(txt));
+    const d = prep(JSON.parse(txt));
+    // 숫자 바꾸기 틀이 있는 단원(수학)만: 없으면 조용히 넘어간다
+    if (window.QBV && window.QBV.units.includes(key)) {
+      try { new Function('QBV', await getText('vary/' + key + '.js'))(window.QBV); } catch (e) {}
+      d.nVary = d.pool.filter(q => window.QBV.has(q)).length;
+    }
+    return d;
   });
   return cache[key];
+}
+// 숫자 바꾸기: 틀이 있는 문항은 새 숫자로 (실패하면 원래 문항)
+function varyQ(q) {
+  const base = q.orig || q;
+  if (!st.vary || st.subj !== '수학' || !window.QBV || !window.QBV.has(base)) return base;
+  const v = window.QBV.make(base, (Math.random() * 2 ** 31) >>> 0);
+  if (!v) return base;
+  v.orig = base;
+  return v;
 }
 // 같은 지문(기호 ㉠·㉡ 위치만 다른 판)을 한 시험지에 두 번 넣지 않으려고 지문 글자로 열쇠를 만든다
 function psigOf(g) {
@@ -184,7 +199,7 @@ async function makeTest() {
   const used = new Set();
   let items = [];
   datas.forEach((d, i) => { items = items.concat(sampleUnit(d, alloc[i], used)); });
-  test = {subj: st.subj, units, datas, items: order(items), need, warn};
+  test = {subj: st.subj, units, datas, items: order(items.map(varyQ)), need, warn};
   await render();
 }
 
@@ -199,7 +214,7 @@ function swapQ(idx) {
   if (!cands.length) { flash(`${unitLabel(d.meta)}에는 바꿀 수 있는 ‘${q.diff}’ 문제가 더 없어요.`); return; }
   const near = cands.filter(x => x.ck === q.ck || inTest.has(x.ck));
   const pool = near.length && Math.random() < 0.6 ? near : cands;
-  const nq = pool[Math.floor(Math.random() * pool.length)];
+  const nq = varyQ(pool[Math.floor(Math.random() * pool.length)]);
   test.items[idx] = nq;
   test.items = order(test.items);
   test.flash = nq.sig;
@@ -310,7 +325,7 @@ function blocksHTML() {
       const rng = j > i ? ` (${i + 1}~${j + 1})` : '';
       out.push({type: 'g', html: `<div class="gh">${q.cl.g.head}${rng}</div><div class="gb">${q.cl.g.body}</div>`});
     }
-    out.push({type: 'q', idx: i, html: `<div class="qn">${i + 1}</div><div class="qc">${withBlank(q)}</div><button type="button" class="sw" data-i="${i}">바꾸기</button>`});
+    out.push({type: 'q', idx: i, html: `<div class="qn">${i + 1}</div><div class="qc">${withBlank(q)}</div><button type="button" class="sw" data-i="${i}">바꾸기</button>${q.vx ? '<span class="vx" title="원래 문제에서 숫자를 바꾼 문항">숫자 바뀜</span>' : ''}`});
   }
   return out;
 }
@@ -434,7 +449,9 @@ async function render() {
   // 정보 줄
   const c = {상: 0, 중: 0, 하: 0};
   test.items.forEach(q => c[q.diff]++);
-  $('#info').innerHTML = `<b>${esc(st.subj)} ${esc(unitRange(test.units))}</b> · ${test.items.length}문항 (상 ${c.상} · 중 ${c.중} · 하 ${c.하}) · 시험지 ${pages.length}쪽${st.withAns ? ' + 답안' : ''}`;
+  const nv = test.items.filter(q => q.vx).length;
+  $('#info').innerHTML = `<b>${esc(st.subj)} ${esc(unitRange(test.units))}</b> · ${test.items.length}문항 (상 ${c.상} · 중 ${c.중} · 하 ${c.하}) · 시험지 ${pages.length}쪽${st.withAns ? ' + 답안' : ''}${nv ? ` · 숫자 바꾼 문항 ${nv}개` : ''}`;
+  $('#renum').hidden = !test.items.some(q => (q.orig || q) && window.QBV && window.QBV.has(q.orig || q)) || !st.vary || st.subj !== '수학';
   $('#bar').hidden = false;
   $('#empty').hidden = true;
   const m = $('#msg');
@@ -488,6 +505,7 @@ function renderUnits() {
   $('#sub-k').setAttribute('aria-pressed', st.subj === '국어');
   $('#sub-m').setAttribute('aria-pressed', st.subj === '수학');
   $('#withExp').closest('label').style.display = st.subj === '수학' ? '' : 'none';
+  $('#vary').closest('label').style.display = st.subj === '수학' ? '' : 'none';
   updateCount();
 }
 function updateCount() {
@@ -539,11 +557,15 @@ function bind() {
   DIFFS.forEach(d => { const el = document.getElementById('m-' + d); el.onchange = () => { setMan(d, el.value); el.value = st.man[d]; }; el.onblur = () => updateCount(); });
   $('#nNum').onchange = e => setN(e.target.value);
   $('#fs').value = st.fs;
-  $('#withAns').checked = st.withAns; $('#withExp').checked = st.withExp;
+  $('#withAns').checked = st.withAns; $('#withExp').checked = st.withExp; $('#vary').checked = st.vary;
   const rerender = () => { if (test) render(); };
   $('#fs').onchange = e => { st.fs = e.target.value; rerender(); persist(); };
   $('#withAns').onchange = e => { st.withAns = e.target.checked; rerender(); persist(); };
   $('#withExp').onchange = e => { st.withExp = e.target.checked; rerender(); persist(); };
+  // 숫자 바꾸기: 켜면 바꿀 수 있는 문항의 숫자를 새로 뽑고, 끄면 원래 문제로
+  const revary = () => { if (test && test.subj === '수학') { test.items = order(test.items.map(varyQ)); render(); } };
+  $('#vary').onchange = e => { st.vary = e.target.checked; persist(); revary(); };
+  $('#renum').onclick = revary;
   $('#make').onclick = () => makeTest().catch(err => flash('문제를 불러오지 못했어요: ' + err.message));
   $('#redo').onclick = () => makeTest();
   $('#print').onclick = doPrint;

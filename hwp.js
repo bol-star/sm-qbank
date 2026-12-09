@@ -263,6 +263,22 @@ const HWP = (() => {
     }
     return w * bu;
   }
+  // ---------- 숫자를 바꾼 문항 (vary.js) ----------
+  const QV = () => (typeof window !== 'undefined' ? window : globalThis).QBV;
+  const eqXML = (sc, bu = 1000) => {
+    const frac = /\bover\b/i.test(sc);
+    return `<EQUATION BaseLine="${frac ? 66 : 85}" BaseUnit="${bu}" LineMode="false" TextColor="0" Version="Equation Version 60"><SHAPEOBJECT InstId="${iid++}" Lock="false" NumberingType="Equation" ZOrder="0"><SIZE Height="${Math.round(bu * (frac ? 2.25 : 1.1))}" HeightRelTo="Absolute" Protect="false" Width="${Math.round(eqWidth(X(sc), bu) + bu * 0.2)}" WidthRelTo="Absolute"/><POSITION AffectLSpacing="false" AllowOverlap="false" FlowWithText="true" HoldAnchorAndSO="false" HorzAlign="Left" HorzOffset="0" HorzRelTo="Para" TreatAsChar="true" VertAlign="Top" VertOffset="0" VertRelTo="Para"/><OUTSIDEMARGIN Bottom="0" Left="56" Right="56" Top="0"/></SHAPEOBJECT><SCRIPT>${X(sc)}</SCRIPT></EQUATION>`;
+  };
+  // 줄 하나(글자·수식 조각) → 문단
+  const lineXML = (line, ps, cs) => QV().fixXML(`<P ParaShape="${ps}" Style="0"><TEXT CharShape="${cs}">` +
+    line.map(s => typeof s === 'string' ? (s ? `<CHAR>${X(s)}</CHAR>` : '') : eqXML(s.e)).join('') + '</TEXT></P>');
+  const qFr = (R, q) => {
+    const f = R.H[q.unitKey].q[String(q.n)] || [];
+    return q.vx ? QV().subXML(f, q.vx.nums).map(x => QV().fixXML(x)) : f;
+  };
+  const ansFr = (R, q) => q.vx ? [lineXML(q.vx.ans, PSI.cell, C.a)] : R.H[q.unitKey].ans[String(q.n)];
+  const expFr = (R, q) => q.vx && !q.vx.keepExp ? (q.vx.exp || []).map(l => lineXML(l, PSI.exp, C.a)) : R.H[q.unitKey].exp[String(q.n)];
+
   function lastLineRemain(R, p, dbg, k = 1) {
     const LW = W_TEXT;
     const units = []; // [width, kind] kind: s(빈칸) b(끊을 수 있음) w(낱말 조각)
@@ -331,8 +347,7 @@ const HWP = (() => {
   // ---------- 문항 ----------
   const BRACKET = '(' + '<NBSPACE/>'.repeat(8) + ')'; // 묶음 빈칸: 괄호가 줄 끝에서 쪼개지지 않게
   function questionXML(R, q, num, chCols, mc, gapN) {
-    const H = R.H[q.unitKey];
-    const frags = (H.q[String(q.n)] || []).slice();
+    const frags = qFr(R, q).slice();
     const out = [];
     const firstP = frags.find(f => f.startsWith('<P'));
     const base = firstP ? srcLeftBase(R, firstP) : 0;
@@ -447,12 +462,12 @@ const HWP = (() => {
       const txt = t => PT(PSI.cell, C.a, t);
       if (/(풀이|아래|그림)\s*참조/.test(plain)) {
         if (q.exp && withExp && subj === '수학') ans = txt('풀이 참조');
-        else if (q.exp && H.exp[String(q.n)]) { foot.push(footFr(H.exp[String(q.n)], i + 1)); ans = txt('아래 참조'); }
+        else if (q.exp && expFr(R, q)) { foot.push(footFr(expFr(R, q), i + 1)); ans = txt('아래 참조'); }
         else ans = txt(plain);
       } else if (plain.length > 26 || plain.includes('\n')) {
-        foot.push(rich && H.ans[String(q.n)] ? footFr(H.ans[String(q.n)], i + 1) : PT(PSI.exp, C.a, `${pad2(i + 1)}. ${plain.replace(/\n/g, ' ')}`));
+        foot.push(rich && ansFr(R, q) ? footFr(ansFr(R, q), i + 1) : PT(PSI.exp, C.a, `${pad2(i + 1)}. ${plain.replace(/\n/g, ' ')}`));
         ans = txt('아래 참조');
-      } else if (rich && H.ans[String(q.n)]) ans = H.ans[String(q.n)].map(f => f.startsWith('<P') ? setPS(f, PSI.cell, 0) : f).join('');
+      } else if (rich && ansFr(R, q)) ans = ansFr(R, q).map(f => f.startsWith('<P') ? setPS(f, PSI.cell, 0) : f).join('');
       else ans = txt(plain);
       data.push([String(i + 1), ...(multi ? [unitLabel(q)] : []), q.eval || '', ans, String(scores[i]), q.crit || '', ...behOrder.map(b => q.beh.includes(b) ? '○' : ''), q.diff || '', q.pages || '']);
     });
@@ -486,7 +501,7 @@ const HWP = (() => {
   function expXML(R, T) {
     const out = [];
     T.items.forEach((q, i) => {
-      const fr = q.exp && R.H[q.unitKey].exp[String(q.n)];
+      const fr = q.exp && expFr(R, q);
       if (!fr || !fr.length) return;
       let first = true;
       fr.forEach(f => {
