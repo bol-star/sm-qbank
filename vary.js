@@ -299,7 +299,7 @@
     return null;
   }
 
-  const units = ['m1', 'm2', 'm4', 'm6'];   // 숫자 바꾸기 틀이 있는 단원
+  const units = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'];   // 숫자 바꾸기 틀이 있는 단원
   G.QBV = {units, Fr, F, Mx, gcd, lcm, prod, nf, nfi, places, dc, Dec, digits, dchoices, RNG, NUM, FRAC, FRP, MIXED, OP, D, I, M, join, mulChain, choices, consec, argBest, allDiff, between, CIRC, KOR,
     lineHTML, linePlain, htmlNums, xmlNums, subHTML, subXML, fixHTML, fixXML, fixText, josa, def, has, make, T};
 })(typeof window !== 'undefined' ? window : globalThis);
