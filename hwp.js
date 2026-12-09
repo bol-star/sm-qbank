@@ -46,7 +46,8 @@ const HWP = (() => {
     R.bf = list(tpl.bf, 1);
     R.cs = list(tpl.cs, 0);
     R.tab = list(tpl.tab, 0);
-    R.ps = list(tpl.ps, 0);
+    // 풀이·답 아래 참조 문단: 틀의 문단 모양이 가운데 정렬이라 번호 내어쓰기가 어긋난다 → 양쪽 정렬로
+    R.ps = list(tpl.ps.map((p, i) => [PSI.exp, PSI.expObj, PSI.foot].includes(i) ? p.replace('Align="Center"', 'Align="Justify"') : p), 0);
     R.img = name => { if (!R.imgIdx.has(name)) { R.imgs.push(name); R.imgIdx.set(name, R.imgs.length); } return R.imgIdx.get(name); };
     // 글자 크기 단계(작게=틀과 같음)
     const sc = (id, h) => R.cs.add(setAttr(tpl.cs[id], 'Height', Math.round(h * fs)));
@@ -138,6 +139,7 @@ const HWP = (() => {
     }
     xml = setAttr(setAttr(xml, 'Left', nl), 'Indent', ni);
     xml = setAttr(xml, 'KeepWithNext', keepNext ? 'true' : 'false');
+    xml = setAttr(xml, 'KeepLines', 'true');   // 문단 보호: 한 문단이 두 단에 걸쳐 쪼개지지 않게
     if (pct && ls >= 110 && ls <= 220) xml = setAttr(xml, 'LineSpacing', 150);
     const al = attr(xml, 'Align');
     xml = setAttr(xml, 'BreakNonLatinWord', al === 'Justify' || al === 'Left' ? 'true' : 'false');
@@ -277,7 +279,14 @@ const HWP = (() => {
     return q.vx ? QV().subXML(f, q.vx.nums).map(x => QV().fixXML(x)) : f;
   };
   const ansFr = (R, q) => q.vx && q.vx.ans ? [lineXML(q.vx.ans, PSI.cell, C.a)] : R.H[q.unitKey].ans[String(q.n)];
-  const expFr = (R, q) => q.vx && !q.vx.keepExp ? (q.vx.exp || []).map(l => lineXML(l, PSI.exp, C.a)) : R.H[q.unitKey].exp[String(q.n)];
+  // 원본 풀이 조각은 원래 시험지의 문항 번호('17. ')로 시작하는 것이 많다 → 새 번호와 겹치지 않게 지운다
+  const dropNum = frs => { let done = false; return (frs || []).map(f => {
+    if (done || !f.startsWith('<P')) return f;
+    const re = /<CHAR>([^<]*)/g; let m;
+    while ((m = re.exec(f))) if (/\S/.test(m[1])) { done = true; return f.slice(0, m.index) + '<CHAR>' + m[1].replace(/^\s*\d{1,3}\s*\.\s+/, '') + f.slice(m.index + m[0].length); }
+    return f;
+  }); };
+  const expFr = (R, q) => q.vx && !q.vx.keepExp ? (q.vx.exp || []).map(l => lineXML(l, PSI.exp, C.a)) : dropNum(R.H[q.unitKey].exp[String(q.n)]);
 
   function lastLineRemain(R, p, dbg, k = 1) {
     const LW = W_TEXT;
@@ -399,7 +408,7 @@ const HWP = (() => {
     const base = firstP ? Math.min(0, srcLeftBase(R, firstP)) : 0;
     const body = g.body.map(f => {
       if (f.startsWith('<CHOICES>')) return choicesXML(R, f, 1, false);
-      return eqScale(R, fitTables(solFix(R, retag(f, `g:${base}:0:0:${/<TAB\/>/.test(f) ? 1 : 0}`, 0)), W_COL));
+      return eqScale(R, fitTables(solFix(R, retag(f, `g:${base}:0:1:${/<TAB\/>/.test(f) ? 1 : 0}`, 0)), W_COL));
     }).join('');
     return head + body;
   }
