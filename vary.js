@@ -139,7 +139,7 @@
     if (t.includes('.')) { const d = +t[t.length - 1]; return {j: DJ[d] === 1, l: d === 1 || d === 7 || d === 8}; }   // 소수: 끝 숫자를 하나씩 읽음
     const n = Math.abs(Math.round(+t)), d = n % 10;
     if (d) return {j: DJ[d] === 1, l: d === 1 || d === 7 || d === 8};
-    return {j: n > 0, l: false};
+    return {j: true, l: false};   // 0(영)·10(십)·100(백)…은 모두 받침이 있다
   };
   const PAIRS = [['이야', '야'], ['이라고', '라고'], ['으로', '로'], ['이', '가'], ['을', '를'], ['은', '는'], ['과', '와']];
   const josa = (p, n) => {
@@ -259,37 +259,47 @@
     const tpl = T[q.unitKey] && T[q.unitKey][q.n];
     if (!tpl) return null;
     const orig = htmlNums(q.html);
+    // 묶음 지문(표 등)을 함께 바꾸는 틀: 같은 묶음의 문항은 같은 seed → 같은 숫자
+    const GT = tpl.G, grp = GT ? (q.grp || (q.cl && q.cl.g)) : null;
+    if (GT && !grp) return null;
+    const gorig = grp ? htmlNums(grp.head + grp.body) : null;
     for (let k = 0; k < 400; k++) {
       const r = RNG((seed + k * 2654435761) >>> 0);
-      let v, nums, ans, ex;
+      let v, nums, ans, ex, gnums = null;
       try {
-        v = tpl.g(r);
+        v = GT ? GT.g(r) : tpl.g(r);
         if (!v) continue;
+        if (GT) {
+          gnums = GT.gn(v).map(x => x instanceof Fr ? dc(x) : x);
+          if (gnums.length !== gorig.length) continue;
+          if (gnums.every((x, i) => x == null || String(x) === gorig[i])) continue;
+        }
         nums = tpl.n(v).map(x => x instanceof Fr ? dc(x) : x);   // 소수는 그대로 적기
         if (nums.length !== orig.length) continue;   // 꼴이 원래와 다르게 뽑혔으면 다시
-        if (nums.every((x, i) => x == null || String(x) === orig[i])) continue;    // 원래 문제와 같으면 다시
-        ans = tpl.a(v);
+        if (!GT && nums.every((x, i) => x == null || String(x) === orig[i])) continue;    // 원래 문제와 같으면 다시
+        ans = tpl.a === 'keep' ? null : tpl.a(v);   // 'keep': 답은 원래대로 (묶음 지문만 바뀌는 문항)
         ex = tpl.x === 'keep' ? 'keep' : tpl.x ? tpl.x(v) : null;
       } catch (e) { if (G.QBV_DEBUG) console.warn(q.unitKey, q.n, e); continue; }
-      const ansLine = typeof ans === 'string' ? [ans] : ans;
+      const ansLine = ans == null ? null : typeof ans === 'string' ? [ans] : ans;
       const exLines = ex === 'keep' ? null : ex ? ex.map(l => typeof l === 'string' ? [l] : l) : null;
       const out = Object.assign({}, q, {
         html: fixHTML(subHTML(q.html, nums)),
-        ans: fixText(linePlain(ansLine)),
-        ansH: fixHTML(lineHTML(ansLine, true)),
+        ans: ansLine ? fixText(linePlain(ansLine)) : q.ans,
+        ansH: ansLine ? fixHTML(lineHTML(ansLine, true)) : q.ansH,
         exp: ex === 'keep' ? q.exp : exLines ? fixHTML(exLines.map(l => lineHTML(l)).join('')) : '',
-        vx: {nums, ans: ansLine, exp: exLines, keepExp: ex === 'keep'},
+        vx: {nums, ans: ansLine, exp: exLines, keepExp: ex === 'keep', gnums},
         _ab: undefined,
       });
+      if (GT) { const st = {i: 0}; out.gv = {head: fixHTML(subText(grp.head, gnums, st)), body: fixHTML(subText(grp.body, gnums, st))}; out.vseed = seed; }
       // 분모가 너무 큰 수(5학년 시험에 어색한 수)가 나오면 다시
       const lim = tpl.maxDen || 60;
-      if ([...(out.html + out.ansH + out.exp).matchAll(/class="de">(\d+)</g)].some(m => +m[1] > lim)) continue;
+      if (!GT && [...(out.html + out.ansH + out.exp).matchAll(/class="de">(\d+)</g)].some(m => +m[1] > lim)) continue;
       return out;
     }
     return null;
   }
 
-  const units = ['m2', 'm4'];   // 숫자 바꾸기 틀이 있는 단원
+  const units = ['m1', 'm2', 'm4', 'm6'];   // 숫자 바꾸기 틀이 있는 단원
   G.QBV = {units, Fr, F, Mx, gcd, lcm, prod, nf, nfi, places, dc, Dec, digits, dchoices, RNG, NUM, FRAC, FRP, MIXED, OP, D, I, M, join, mulChain, choices, consec, argBest, allDiff, between, CIRC, KOR,
     lineHTML, linePlain, htmlNums, xmlNums, subHTML, subXML, fixHTML, fixXML, fixText, josa, def, has, make, T};
 })(typeof window !== 'undefined' ? window : globalThis);

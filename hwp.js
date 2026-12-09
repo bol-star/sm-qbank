@@ -276,7 +276,7 @@ const HWP = (() => {
     const f = R.H[q.unitKey].q[String(q.n)] || [];
     return q.vx ? QV().subXML(f, q.vx.nums).map(x => QV().fixXML(x)) : f;
   };
-  const ansFr = (R, q) => q.vx ? [lineXML(q.vx.ans, PSI.cell, C.a)] : R.H[q.unitKey].ans[String(q.n)];
+  const ansFr = (R, q) => q.vx && q.vx.ans ? [lineXML(q.vx.ans, PSI.cell, C.a)] : R.H[q.unitKey].ans[String(q.n)];
   const expFr = (R, q) => q.vx && !q.vx.keepExp ? (q.vx.exp || []).map(l => lineXML(l, PSI.exp, C.a)) : R.H[q.unitKey].exp[String(q.n)];
 
   function lastLineRemain(R, p, dbg, k = 1) {
@@ -386,8 +386,12 @@ const HWP = (() => {
     return out.join('');
   }
 
-  function groupXML(R, unitKey, gid, range) {
-    const g = R.H[unitKey].g[gid];
+  function groupXML(R, unitKey, gid, range, q) {
+    let g = R.H[unitKey].g[gid];
+    if (q && q.vx && q.vx.gnums) {   // 숫자를 바꾼 묶음 지문
+      const fr = QV().subXML([g.head, ...g.body], q.vx.gnums).map(f => QV().fixXML(f));
+      g = {head: fr[0], body: fr.slice(1)};
+    }
     let head = setPS(g.head, R.PS.ghead, 2).replace(/(§c:[^§]+):b§/g, '$1:h§');
     if (range) head = head.replace(/<\/P>$/, `<TEXT CharShape="${R.CS.bold}"><CHAR>${X(range)}</CHAR></TEXT></P>`);
     head = eqScale(R, head);
@@ -539,7 +543,8 @@ const HWP = (() => {
       if (q.g && (i === 0 || T.items[i - 1].ck !== q.ck)) {
         let j = i;
         while (j + 1 < T.items.length && T.items[j + 1].ck === q.ck) j++;
-        body.push(groupXML(R, q.unitKey, q.g, j > i ? ` (${i + 1}~${j + 1})` : ''));
+        const gq = T.items.slice(i, j + 1).find(x => x.vx && x.vx.gnums) || q;
+        body.push(groupXML(R, q.unitKey, q.g, j > i ? ` (${i + 1}~${j + 1})` : '', gq));
       }
       body.push(questionXML(R, q, i + 1, T.choiceCols[i] || [], T.mc[i], T.subj === '수학' ? 2 : 1));
     }

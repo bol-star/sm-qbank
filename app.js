@@ -61,13 +61,18 @@ function loadUnit(key) {
   return cache[key];
 }
 // 숫자 바꾸기: 틀이 있는 문항은 새 숫자로 (실패하면 원래 문항)
-function varyQ(q) {
+function varyQ(q, seed) {
   const base = q.orig || q;
   if (!st.vary || st.subj !== '수학' || !window.QBV || !window.QBV.has(base)) return base;
-  const v = window.QBV.make(base, (Math.random() * 2 ** 31) >>> 0);
+  const v = window.QBV.make(base, seed == null ? (Math.random() * 2 ** 31) >>> 0 : seed);
   if (!v) return base;
   v.orig = base;
   return v;
+}
+// 시험지 전체를 바꿀 때: 같은 묶음 지문의 문항은 같은 seed를 써야 표의 숫자가 맞는다
+function varyAll(items) {
+  const seeds = new Map();
+  return items.map(q => { if (!seeds.has(q.ck)) seeds.set(q.ck, (Math.random() * 2 ** 31) >>> 0); return varyQ(q, seeds.get(q.ck)); });
 }
 // 같은 지문(기호 ㉠·㉡ 위치만 다른 판)을 한 시험지에 두 번 넣지 않으려고 지문 글자로 열쇠를 만든다
 function psigOf(g) {
@@ -199,7 +204,7 @@ async function makeTest() {
   const used = new Set();
   let items = [];
   datas.forEach((d, i) => { items = items.concat(sampleUnit(d, alloc[i], used)); });
-  test = {subj: st.subj, units, datas, items: order(items.map(varyQ)), need, warn};
+  test = {subj: st.subj, units, datas, items: order(varyAll(items)), need, warn};
   await render();
 }
 
@@ -214,7 +219,9 @@ function swapQ(idx) {
   if (!cands.length) { flash(`${unitLabel(d.meta)}에는 바꿀 수 있는 ‘${q.diff}’ 문제가 더 없어요.`); return; }
   const near = cands.filter(x => x.ck === q.ck || inTest.has(x.ck));
   const pool = near.length && Math.random() < 0.6 ? near : cands;
-  const nq = varyQ(pool[Math.floor(Math.random() * pool.length)]);
+  const pickQ = pool[Math.floor(Math.random() * pool.length)];
+  const sib = test.items.find((x, k) => k !== idx && x.ck === pickQ.ck && x.vseed != null);
+  const nq = varyQ(pickQ, sib ? sib.vseed : undefined);
   test.items[idx] = nq;
   test.items = order(test.items);
   test.flash = nq.sig;
@@ -323,7 +330,8 @@ function blocksHTML() {
     if (q.cl.g && (i === 0 || its[i - 1].ck !== q.ck)) {
       let j = i; while (j + 1 < its.length && its[j + 1].ck === q.ck) j++;
       const rng = j > i ? ` (${i + 1}~${j + 1})` : '';
-      out.push({type: 'g', html: `<div class="gh">${q.cl.g.head}${rng}</div><div class="gb">${q.cl.g.body}</div>`});
+      const gg = (its.slice(i, j + 1).find(x => x.gv) || {}).gv || q.cl.g;
+      out.push({type: 'g', html: `<div class="gh">${gg.head}${rng}</div><div class="gb">${gg.body}</div>`});
     }
     out.push({type: 'q', idx: i, html: `<div class="qn">${i + 1}</div><div class="qc">${withBlank(q)}</div><button type="button" class="sw" data-i="${i}">바꾸기</button>${q.vx ? '<span class="vx" title="원래 문제에서 숫자를 바꾼 문항">숫자 바뀜</span>' : ''}`});
   }
@@ -563,7 +571,7 @@ function bind() {
   $('#withAns').onchange = e => { st.withAns = e.target.checked; rerender(); persist(); };
   $('#withExp').onchange = e => { st.withExp = e.target.checked; rerender(); persist(); };
   // 숫자 바꾸기: 켜면 바꿀 수 있는 문항의 숫자를 새로 뽑고, 끄면 원래 문제로
-  const revary = () => { if (test && test.subj === '수학') { test.items = order(test.items.map(varyQ)); render(); } };
+  const revary = () => { if (test && test.subj === '수학') { test.items = order(varyAll(test.items)); render(); } };
   $('#vary').onchange = e => { st.vary = e.target.checked; persist(); revary(); };
   $('#renum').onclick = revary;
   $('#make').onclick = () => makeTest().catch(err => flash('문제를 불러오지 못했어요: ' + err.message));
