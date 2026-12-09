@@ -35,6 +35,13 @@
   // 발문에 쓰는 숫자 묶음: 자연수 [n], 진분수 [분자, 분모], 대분수 [자연수, 분자, 분모]
   const nf = x => { x = F(x); return x.int ? [x.n] : x.n < x.d ? [x.n, x.d] : [x.w, x.r, x.d]; };
   const nfi = x => { x = F(x); return x.int ? [x.n] : [x.n, x.d]; };  // 가분수 그대로
+  // ---------- 소수 ----------
+  // 분모가 10의 거듭제곱(으로 나타낼 수 있는) 분수 → 소수 문자열 (끝의 0은 지움)
+  const places = x => { x = F(x); let d = x.d, p = 0; while (d % 10 === 0 || d % 2 === 0 || d % 5 === 0) { if (d === 1) break; if (d % 10 === 0) d /= 10; else if (d % 2 === 0) d /= 2; else d /= 5; p++; } if (d !== 1) throw new Error('not decimal ' + x); let q = 0; while (!Number.isInteger(x.n * 10 ** q / x.d)) q++; return q; };
+  const dc = x => { x = F(x); const p = places(x); if (!p) return String(x.n / x.d); const k = 10 ** p, n = Math.round(x.n * k / x.d), s = String(n).padStart(p + 1, '0'); return s.slice(0, -p) + '.' + s.slice(-p); };
+  const Dec = s => { const [a, b = ''] = String(s).split('.'); return new Fr(+(a + b), 10 ** b.length); };   // '2.45' → 245/100
+  // 세로셈처럼 자리마다 따로 적힌 수: 8.43 → [8, 4, 3]
+  const digits = x => dc(x).replace('.', '').split('').map(Number);
 
   // ---------- 난수 (시드가 같으면 같은 숫자) ----------
   function RNG(seed) {
@@ -65,7 +72,9 @@
       for (let t = 0; t < tries && out.length < k; t++) { const x = gen(); if (x != null && !out.some(y => F(y).eq(F(x)))) out.push(x); }
       return out.length === k ? out : null;
     };
-    return {f, int, pick, shuffle, frac, mixed, distinct, chance: p => f() < p};
+    // 소수 하나: lo~hi, 소수 p자리 (끝자리는 0이 아님)
+    const dec = (lo, hi, p) => { const k = 10 ** p; for (let t = 0; t < 50; t++) { const n = int(Math.ceil(lo * k), Math.floor(hi * k)); if (p && n % 10 === 0) continue; return new Fr(n, k); } return null; };
+    return {f, int, pick, shuffle, frac, mixed, distinct, dec, chance: p => f() < p};
   }
 
   // ---------- 수식 조각 (h: 화면, e: 한글 수식, p: 글자) ----------
@@ -78,7 +87,7 @@
   const OP = s => node(`<span class="op">${OPH[s] || s}</span>`, OPS[s] || ` ${s} `, s === '-' ? '-' : s);
   const D = x => { x = F(x); return x.int ? NUM(x.n) : x.n < x.d ? FRAC(x.n, x.d) : MIXED(x.w, x.r, x.d); };  // 보통 꼴
   const I = x => { x = F(x); return x.int ? NUM(x.n) : FRAC(x.n, x.d); };                                      // 가분수 꼴
-  const toNode = p => p && p.m ? p : p instanceof Fr ? D(p) : typeof p === 'number' ? NUM(p) : OP(p);
+  const toNode = p => p && p.m ? p : p instanceof Fr ? D(p) : typeof p === 'number' || /^\d+(\.\d+)?$/.test(p) ? NUM(p) : OP(p);
   // 수식 하나: M(2, '×', F(3,4), '=', ...)
   const M = (...parts) => {
     const ns = parts.flat().filter(p => p !== null && p !== undefined && p !== '').map(toNode);
@@ -124,7 +133,14 @@
 
   // ---------- 숫자 뒤 조사 맞추기 (15가 → 11이, 3/5을 → 2/5를) ----------
   // 숫자를 읽었을 때 끝소리에 받침이 있는지: 일 삼 육 칠 팔 십 백 천 만은 받침, 이 사 오 구는 없음
-  const jong = n => { n = Math.abs(Math.round(n)); const d = n % 10; if (d) return {j: [0, 1, 0, 1, 0, 0, 1, 1, 1, 0][d] === 1, l: d === 1 || d === 7 || d === 8}; return {j: n > 0, l: false}; };
+  const DJ = [1, 1, 0, 1, 0, 0, 1, 1, 1, 0];   // 영 일 이 삼 사 오 육 칠 팔 구
+  const jong = v => {
+    const t = String(v);
+    if (t.includes('.')) { const d = +t[t.length - 1]; return {j: DJ[d] === 1, l: d === 1 || d === 7 || d === 8}; }   // 소수: 끝 숫자를 하나씩 읽음
+    const n = Math.abs(Math.round(+t)), d = n % 10;
+    if (d) return {j: DJ[d] === 1, l: d === 1 || d === 7 || d === 8};
+    return {j: n > 0, l: false};
+  };
   const PAIRS = [['이야', '야'], ['이라고', '라고'], ['으로', '로'], ['이', '가'], ['을', '를'], ['은', '는'], ['과', '와']];
   const josa = (p, n) => {
     const {j, l} = jong(n);
@@ -133,8 +149,8 @@
   };
   const PRT = '(이야|이라고|으로|이|가|을|를|은|는|과|와|야|라고|로)(?=[\\s.,!?)<]|$)';
   // 분수는 '○분의 △'로 읽으니 분자가 끝소리
-  const lastHTML = inner => { let v = null; inner.replace(/<span class="nu">([^<]*)<\/span><span class="de">[^<]*<\/span>|(\d+)/g, (m, nu, d) => { const t = nu != null ? nu.match(/\d+/g) : [d]; if (t) v = +t[t.length - 1]; return m; }); return v; };
-  const lastScript = sc => { let v = null; sc.replace(/\{([^{}]*)\}\s*(?:over|OVER)\s*\{[^{}]*\}|(\d+)/g, (m, nu, d) => { const t = nu != null ? nu.match(/\d+/g) : [d]; if (t) v = +t[t.length - 1]; return m; }); return v; };
+  const lastHTML = inner => { let v = null; inner.replace(/<span class="nu">([^<]*)<\/span><span class="de">[^<]*<\/span>|(\d+(?:\.\d+)?)/g, (m, nu, d) => { const t = nu != null ? nu.match(/\d+(?:\.\d+)?/g) : [d]; if (t) v = t[t.length - 1]; return m; }); return v; };
+  const lastScript = sc => { let v = null; sc.replace(/\{([^{}]*)\}\s*(?:over|OVER)\s*\{[^{}]*\}|(\d+(?:\.\d+)?)/g, (m, nu, d) => { const t = nu != null ? nu.match(/\d+(?:\.\d+)?/g) : [d]; if (t) v = t[t.length - 1]; return m; }); return v; };
   function fixHTML(html) {
     // 수식 상자 뒤
     let out = '', i = 0;
@@ -153,14 +169,14 @@
       if (pm && n != null) { out += pm[1] + josa(pm[2], n); i = j + pm[0].length; } else i = j;
     }
     // 글 속 숫자 뒤
-    return out.replace(/(<[^>]*>)|([^<]+)/g, (m, tag, text) => tag ? tag : text.replace(new RegExp('(\\d+)(\\s*)' + PRT, 'g'), (mm, d, sp, p) => d + sp + josa(p, +d)));
+    return out.replace(/(<[^>]*>)|([^<]+)/g, (m, tag, text) => tag ? tag : text.replace(new RegExp('(\\d+(?:\\.\\d+)?)(\\s*)' + PRT, 'g'), (mm, d, sp, p) => d + sp + josa(p, d)));
   }
   function fixXML(x) {
     x = x.replace(new RegExp('(<SCRIPT>([^<]*)</SCRIPT></EQUATION>(?:</TEXT><TEXT [^>]*>)?<CHAR>)((?:\\s|<NBSPACE/>|<FWSPACE/>)*)' + PRT, 'g'),
       (m, head, sc, sp, p) => { const n = lastScript(sc); return head + sp + (n == null ? p : josa(p, n)); });
-    return x.replace(/<CHAR>([\s\S]*?)<\/CHAR>/g, (m, body) => '<CHAR>' + body.replace(new RegExp('(\\d+)((?:\\s|<NBSPACE/>)*)' + PRT, 'g'), (mm, d, sp, p) => d + sp + josa(p, +d)) + '</CHAR>');
+    return x.replace(/<CHAR>([\s\S]*?)<\/CHAR>/g, (m, body) => '<CHAR>' + body.replace(new RegExp('(\\d+(?:\\.\\d+)?)((?:\\s|<NBSPACE/>)*)' + PRT, 'g'), (mm, d, sp, p) => d + sp + josa(p, d)) + '</CHAR>');
   }
-  const fixText = t => String(t).replace(new RegExp('(\\d+)(\\s*)' + PRT, 'g'), (m, d, sp, p) => d + sp + josa(p, +d));
+  const fixText = t => String(t).replace(new RegExp('(\\d+(?:\\.\\d+)?)(\\s*)' + PRT, 'g'), (m, d, sp, p) => d + sp + josa(p, d));
 
   // ---------- 객관식 보기 ----------
   // kinds: 보기 칸마다 원래 꼴('i' 자연수, 'f' 진분수, 'm' 대분수). 정답과 꼴이 같은 칸 하나에 정답을 두고,
@@ -215,6 +231,23 @@
   const allDiff = vals => vals.every((v, i) => vals.every((w, j) => i === j || !F(v).eq(F(w))));
   // L < □ < U 인 자연수
   const between = (L, U) => { L = F(L); U = F(U); const out = []; for (let x = Math.max(1, L.w + 1); F(x).lt(U); x++) out.push(x); return out; };
+  // 소수 보기 다섯 (작은 것부터, 정답 자리는 아무 데나): 정답과 소수 자릿수가 비슷한 가까운 수
+  const dchoices = (r, ans, opt = {}) => {
+    ans = F(ans);
+    const p = places(ans), n = opt.n || 5;
+    const us = (opt.units || (p ? [10 ** -p, 10 ** -(p - 1)] : [1, 2, 5])).map(u => F(Math.round(u * 1000), 1000));
+    const cand = new Map();
+    for (const u of us) for (let j = 1; j <= (opt.reach || 12); j++) for (const sgn of [-1, 1]) { const v = ans.add(u.mul(sgn * j)); if (v.gt(0) && places(v) <= Math.max(p, opt.maxP || p)) cand.set(v.toString(), v); }
+    const all = [...cand.values()];
+    for (let t = 0; t < 40; t++) {
+      const s = opt.slot != null ? opt.slot : r.int(0, n - 1);
+      const lo = r.shuffle(all.filter(v => v.lt(ans))).slice(0, s), hi = r.shuffle(all.filter(v => v.gt(ans))).slice(0, n - 1 - s);
+      if (lo.length !== s || hi.length !== n - 1 - s) continue;
+      const vals = [...lo.sort((a, b) => a.cmp(b)), ans, ...hi.sort((a, b) => a.cmp(b))];
+      return {vals, idx: s, strs: vals.map(dc)};
+    }
+    return null;
+  };
   const CIRC = '①②③④⑤⑥⑦⑧⑨';
   const KOR = '㉠㉡㉢㉣㉤㉥';
 
@@ -232,7 +265,7 @@
       try {
         v = tpl.g(r);
         if (!v) continue;
-        nums = tpl.n(v);
+        nums = tpl.n(v).map(x => x instanceof Fr ? dc(x) : x);   // 소수는 그대로 적기
         if (nums.length !== orig.length) continue;   // 꼴이 원래와 다르게 뽑혔으면 다시
         if (nums.every((x, i) => x == null || String(x) === orig[i])) continue;    // 원래 문제와 같으면 다시
         ans = tpl.a(v);
@@ -256,7 +289,7 @@
     return null;
   }
 
-  const units = ['m2'];   // 숫자 바꾸기 틀이 있는 단원
-  G.QBV = {units, Fr, F, Mx, gcd, lcm, prod, nf, nfi, RNG, NUM, FRAC, FRP, MIXED, OP, D, I, M, join, mulChain, choices, consec, argBest, allDiff, between, CIRC, KOR,
+  const units = ['m2', 'm4'];   // 숫자 바꾸기 틀이 있는 단원
+  G.QBV = {units, Fr, F, Mx, gcd, lcm, prod, nf, nfi, places, dc, Dec, digits, dchoices, RNG, NUM, FRAC, FRP, MIXED, OP, D, I, M, join, mulChain, choices, consec, argBest, allDiff, between, CIRC, KOR,
     lineHTML, linePlain, htmlNums, xmlNums, subHTML, subXML, fixHTML, fixXML, fixText, josa, def, has, make, T};
 })(typeof window !== 'undefined' ? window : globalThis);
