@@ -67,8 +67,8 @@ body{background:var(--desk);color:var(--ink);font:15px/1.5 var(--sans)}
 .ratio.manual strong{display:none}.ratio.manual .stp{display:grid}.ratio.manual div{padding:6px}
 .note{font-size:12.5px;color:var(--mute);margin:8px 0 0;line-height:1.45}
 .note.warn{color:var(--pen-d)}
-details.opt{border:1px solid var(--line);border-radius:10px;padding:2px 12px}
-details.opt summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0;min-height:44px;display:flex;align-items:center}
+.opt{border:1px solid var(--line);border-radius:10px;padding:2px 12px}
+.opt-t{margin:0;font-weight:700;font-size:14px;padding:12px 0 10px}
 .fld{display:grid;gap:4px;margin:0 0 12px}
 .fld label{font-size:13px;color:var(--mute)}
 .fld input[type=text],.fld select{font:16px var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff}
@@ -99,13 +99,13 @@ details.opt summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0
     </div>
     <p class="note" id="availNote">난이도 비율 상 16% · 중 52% · 하 32% (25문항이면 4 · 13 · 8)</p>
   </section>
-  <details class="opt"><summary>시험지 설정</summary>
+  <div class="opt"><h3 class="opt-t">시험지 설정</h3>
     <div class="fld"><label for="fs">글자 크기</label><select id="fs"><option value="1" selected>작게 (예시 틀과 같은 크기)</option><option value="1.08">보통</option><option value="1.16">크게</option></select></div>
     <p class="note" style="margin:-4px 0 12px">학교 이름은 ‘생명초등학교’, 제목은 고른 단원 이름으로 들어가요.</p>
     <label class="chk"><input type="checkbox" id="withAns" checked>이원 분류표·모범 답안 붙이기</label>
     <label class="chk"><input type="checkbox" id="withExp" checked>수학 풀이 붙이기</label>
     <label class="chk"><input type="checkbox" id="vary" checked>수학 숫자 바꿔 내기 <span class="note" style="display:inline">(같은 문제가 그대로 나오지 않게 · 3·5단원은 일부만)</span></label>
-  </details>
+  </div>
   <button type="button" class="btn main" id="make">시험지 만들기</button>
 </aside>
 
