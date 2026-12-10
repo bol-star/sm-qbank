@@ -434,9 +434,8 @@ const HWP = (() => {
     head = eqScale(R, head);
     const firstP = g.body.find(f => f.startsWith('<P'));
     const base = firstP ? Math.min(0, srcLeftBase(R, firstP)) : 0;
-    const lastP = g.body.map((f, i) => f.startsWith('<P') || f.startsWith('<CHOICES>') ? i : -1).filter(i => i >= 0).pop();
     const body = g.body.map((f, i) => {
-      const kn = !long || i === lastP ? 1 : 0;
+      const kn = long ? 0 : 1;   // 긴 지문은 첫 문항과 묶지 않는다(지문 상자 하나가 단을 거의 채우면 첫 문항이 쪼개진다)
       if (f.startsWith('<CHOICES>')) return choicesXML(R, f, 1, !!kn);
       return eqScale(R, fitFloats(fitTables(solFix(R, retag(f, `g:${base}:0:${kn}:${/<TAB\/>/.test(f) ? 1 : 0}`, 0)), W_COL)));
     }).join('');

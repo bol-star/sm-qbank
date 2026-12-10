@@ -77,7 +77,7 @@ function varyAll(items) {
 // 같은 지문(기호 ㉠·㉡ 위치만 다른 판)을 한 시험지에 두 번 넣지 않으려고 지문 글자로 열쇠를 만든다
 function psigOf(g) {
   if (!g) return '';
-  const t = (g.body || '').replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, '').replace(/[^가-힣0-9a-zA-Z]/g, '');
+  const t = (g.ptext || g.body || '').replace(/<[^>]+>/g, '')   // ptext: 그림으로 바꾼 매체 자료의 원래 글.replace(/&[a-z#0-9]+;/gi, '').replace(/[^가-힣0-9a-zA-Z]/g, '');
   return t.length >= 20 ? t : '';
 }
 // 이미 고른 지문과 첫머리가 같거나, 한쪽이 다른 쪽을 품고 있으면(같은 글의 다른 판·발췌) 건너뛴다
@@ -701,7 +701,7 @@ async function saveHwp() {
       unitLabel: q => unitLabel(test.units.find(u => u.key === q.unitKey)), unitRange: unitRange(test.units),
       beh: test.datas[0].beh, withExp: st.withExp, withAns: st.withAns, fs: +st.fs,
       names: test.units.map(unitTitle), school: SCHOOL, choiceCols: chCols, mc,
-      gLong: q => { const h = test.gh && test.gh[q.ck]; return !!h && (h.g >= 110 || h.g + h.q > 240); },
+      gLong: q => { const h = test.gh && test.gh[q.ck]; return !!h && (h.g >= 110 || h.g + h.q > 200); },
     };
     const xml = await HWP.build(T);
     const data = new TextEncoder().encode(xml);
