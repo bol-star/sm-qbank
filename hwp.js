@@ -52,14 +52,14 @@ const HWP = (() => {
     // 글자 크기 단계(작게=틀과 같음)
     const sc = (id, h) => R.cs.add(setAttr(tpl.cs[id], 'Height', Math.round(h * fs)));
     R.CS = {body: sc(C.body, 1200), num: sc(C.num, 1200), bold: sc(C.bold, 1200)};
-    const keep = id => R.ps.add(setAttr(tpl.ps[id], 'KeepWithNext', 'true'));
+    const keep = id => R.ps.add(setAttr(setAttr(tpl.ps[id], 'KeepWithNext', 'true'), 'KeepLines', 'true')); // 다음 문단과 함께 + 문단 보호(두 단에 걸쳐 쪼개지지 않게)
     R.PS = {num: keep(PSI.num), ghead: keep(PSI.ghead), stem: PSI.stem, stemK: keep(PSI.stem)};
     // 보기 탭: 3칸 → 33mm·59mm, 2칸 → 47mm (틀의 보기 탭 위치)
     const tabs = pos => R.tab.add(`<TABDEF AutoTabLeft="false" AutoTabRight="false">${pos.map(p => `<TABITEM Leader="None" Pos="${p}" Type="Left"/>`).join('')}</TABDEF>`);
     const chTab = {1: 5, 2: tabs([26646]), 3: tabs([18708, 33448])};
     // 번호 + 탭(7mm) + 발문 … 점선 오른쪽 탭 + ( )
     R.numTab = R.tab.add('<TABDEF AutoTabLeft="false" AutoTabRight="false"><TABITEM Leader="None" Pos="3968" Type="Left"/><TABITEM Leader="Dot" Pos="49200" Type="Right"/></TABDEF>');
-    R.choicePS = (k, keepNext) => R.ps.add(setAttr(setAttr(tpl.ps[PSI.choice], 'TabDef', chTab[k] || 5), 'KeepWithNext', keepNext ? 'true' : 'false'));
+    R.choicePS = (k, keepNext) => R.ps.add(setAttr(setAttr(setAttr(tpl.ps[PSI.choice], 'TabDef', chTab[k] || 5), 'KeepWithNext', keepNext ? 'true' : 'false'), 'KeepLines', 'true')); // 긴 보기가 단 끝에서 쪼개지지 않게
     return R;
   }
 
@@ -179,6 +179,16 @@ const HWP = (() => {
       const r = avail / +m[1];
       return t.replace(/(<SIZE\s[^>]*?Width=")(\d+)"/, (a, p, w) => `${p}${Math.floor(w * r)}"`)
         .replace(/(<CELL\s[^>]*?Width=")(\d+)"/g, (a, p, w) => `${p}${Math.floor(w * r)}"`);
+    });
+  }
+
+  // 글자처럼 취급하지 않는(본문 옆에 떠 있는) 그림·표가 단 오른쪽 밖으로 나가면 안쪽으로 당긴다 (원본은 단이 더 넓었다)
+  function fitFloats(x) {
+    return x.replace(/(<SIZE\s[^>]*?Width=")(\d+)("[^>]*\/>\s*<POSITION\s)([^>]*?)(\/>)/g, (m, a, w, b, pos, e) => {
+      if (!/TreatAsChar="false"/.test(pos) || !/HorzRelTo="Column"/.test(pos) || !/HorzAlign="Left"/.test(pos)) return m;
+      const om = pos.match(/HorzOffset="(\d+)"/);
+      if (!om || +om[1] + +w <= W_COL) return m;
+      return a + w + b + pos.replace(/HorzOffset="\d+"/, `HorzOffset="${Math.max(0, W_COL - +w)}"`) + e;
     });
   }
 
@@ -354,6 +364,18 @@ const HWP = (() => {
   }
 
   // ---------- 문항 ----------
+  // 발문 끝의 '탭 + 답 괄호'(원본이 탭으로 괄호를 밀어 둔 것)를 떼어 낸다 → 번호를 발문 첫 줄에 붙이고 괄호는 점선 탭으로 다시 단다
+  function stripTail(x) {
+    let br = false;
+    for (let k = 0; k < 12; k++) {
+      const b = x;
+      x = x.replace(/<TEXT CharShape="[^"]*">(?:<CHAR\/>|<CHAR>(?:\s|<NBSPACE\/>)*<\/CHAR>)<\/TEXT>(<\/P>)$/, '$1');
+      x = x.replace(/\((?:\s|<NBSPACE\/>|&#160;)*\)((?:\s|<NBSPACE\/>)*<\/CHAR><\/TEXT><\/P>)$/, (m, t) => { br = true; return t; });
+      x = x.replace(/(?:<TAB\/>|<LINEBREAK\/>|<NBSPACE\/>|\s)+(<\/CHAR><\/TEXT><\/P>)$/, '$1');
+      if (x === b) break;
+    }
+    return {x, br};
+  }
   const BRACKET = '(' + '<NBSPACE/>'.repeat(8) + ')'; // 묶음 빈칸: 괄호가 줄 끝에서 쪼개지지 않게
   function questionXML(R, q, num, chCols, mc, gapN) {
     const frags = qFr(R, q).slice();
@@ -361,11 +383,17 @@ const HWP = (() => {
     const firstP = frags.find(f => f.startsWith('<P'));
     const base = firstP ? srcLeftBase(R, firstP) : 0;
     const stemI = frags.findIndex(f => f.startsWith('<P') && hasContent(f));
+    let tailBr = false;
+    if (stemI >= 0 && /<TAB\/>/.test(frags[stemI])) {
+      const c = stripTail(frags[stemI]);
+      if (!/<TAB\/>/.test(c.x) && hasText(c.x)) { frags[stemI] = c.x; tailBr = c.br; }
+    }
     // 번호는 발문 첫 줄 앞에 (내어쓰기 7mm + 탭) — 수식 등으로 첫 줄이 높아도 같은 줄에 맞는다
     const inlineNum = stemI >= 0 && !/<TAB\/>/.test(frags[stemI]) && !(/<SOLAREA/.test(frags[stemI]) && !hasText(frags[stemI]));
     if (!inlineNum) out.push(`<P ParaShape="${R.PS.num}" Style="3"><TEXT CharShape="${R.CS.num}"><CHAR>${num}<NBSPACE/><NBSPACE/></CHAR></TEXT></P>`);
     let bracketI = -1;
-    if (mc) bracketI = frags.findIndex(f => f.startsWith('<P') && hasText(f) && !/<SOLAREA/.test(f));
+    if (tailBr) bracketI = stemI;
+    else if (mc) bracketI = frags.findIndex(f => f.startsWith('<P') && hasText(f) && !/<SOLAREA/.test(f));
     let ci = 0;
     frags.forEach((f, i) => {
       const keep = i < frags.length - 1;
@@ -389,13 +417,13 @@ const HWP = (() => {
       }
       // 원본의 답 괄호 '(      )'가 줄 끝에서 쪼개지지 않게 묶음 빈칸으로
       x = x.replace(/\(( {2,})\)/g, (m, sp) => '(' + '<NBSPACE/>'.repeat(Math.min(sp.length, 24)) + ')');
-      out.push(eqScale(R, fitTables(solFix(R, x), W_TEXT)));
+      out.push(eqScale(R, fitFloats(fitTables(solFix(R, x), W_TEXT))));
     });
     for (let g = 0; g < gapN; g++) out.push(P0(R.PS.stem, R.CS.body, 4));
     return out.join('');
   }
 
-  function groupXML(R, unitKey, gid, range, q) {
+  function groupXML(R, unitKey, gid, range, q, long) {
     let g = R.H[unitKey].g[gid];
     if (q && q.vx && q.vx.gnums) {   // 숫자를 바꾼 묶음 지문
       const fr = QV().subXML([g.head, ...g.body], q.vx.gnums).map(f => QV().fixXML(f));
@@ -406,9 +434,11 @@ const HWP = (() => {
     head = eqScale(R, head);
     const firstP = g.body.find(f => f.startsWith('<P'));
     const base = firstP ? Math.min(0, srcLeftBase(R, firstP)) : 0;
-    const body = g.body.map(f => {
-      if (f.startsWith('<CHOICES>')) return choicesXML(R, f, 1, false);
-      return eqScale(R, fitTables(solFix(R, retag(f, `g:${base}:0:1:${/<TAB\/>/.test(f) ? 1 : 0}`, 0)), W_COL));
+    const lastP = g.body.map((f, i) => f.startsWith('<P') || f.startsWith('<CHOICES>') ? i : -1).filter(i => i >= 0).pop();
+    const body = g.body.map((f, i) => {
+      const kn = !long || i === lastP ? 1 : 0;
+      if (f.startsWith('<CHOICES>')) return choicesXML(R, f, 1, !!kn);
+      return eqScale(R, fitFloats(fitTables(solFix(R, retag(f, `g:${base}:0:${kn}:${/<TAB\/>/.test(f) ? 1 : 0}`, 0)), W_COL)));
     }).join('');
     return head + body;
   }
@@ -553,7 +583,7 @@ const HWP = (() => {
         let j = i;
         while (j + 1 < T.items.length && T.items[j + 1].ck === q.ck) j++;
         const gq = T.items.slice(i, j + 1).find(x => x.vx && x.vx.gnums) || q;
-        body.push(groupXML(R, q.unitKey, q.g, j > i ? ` (${i + 1}~${j + 1})` : '', gq));
+        body.push(groupXML(R, q.unitKey, q.g, j > i ? ` (${i + 1}~${j + 1})` : '', gq, T.gLong && T.gLong(q)));
       }
       body.push(questionXML(R, q, i + 1, T.choiceCols[i] || [], T.mc[i], T.subj === '수학' ? 2 : 1));
     }

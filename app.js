@@ -316,11 +316,41 @@ function withBlank(q) {
   t.innerHTML = q.html;
   const c = t.cloneNode(true);
   c.querySelectorAll('.chs').forEach(e => e.remove());
+  c.querySelectorAll('table').forEach(tb => { if (!tb.textContent.trim()) tb.replaceWith('\u2002\u2002'); }); // '( [빈 칸] )' 괄호
   if (/\([\s\u2002\u3000\u00a0]{2,}\)/.test(c.textContent)) return (q._ab = q.html);
   const p = [...t.querySelectorAll(':scope > .p')].find(x => !x.classList.contains('e') && x.textContent.trim());
   if (!p) return (q._ab = q.html);
   p.insertAdjacentHTML('beforeend', '<span class="ab">(<i></i>)</span>');
   return (q._ab = t.innerHTML);
+}
+
+// 원본 그림틀보다 그림 조각이 삐져나간 연결선 그림은 틀을 넓히고, 단보다 넓은 글상자·그림은 들여쓰기를 줄이거나 줄여서 맞춘다
+function fitWide(root) {
+  root.querySelectorAll('svg.cn').forEach(sv => {
+    const vb = sv.viewBox && sv.viewBox.baseVal;
+    if (!vb || !vb.width) return;
+    let bb; try { bb = sv.getBBox(); } catch (e) { return; }
+    if (!bb || !bb.width) return;
+    const x0 = Math.min(vb.x, bb.x - 40), y0 = Math.min(vb.y, bb.y - 40);
+    const x1 = Math.max(vb.x + vb.width, bb.x + bb.width + 40), y1 = Math.max(vb.y + vb.height, bb.y + bb.height + 40);
+    const W = x1 - x0, H = y1 - y0;
+    if (W <= vb.width * 1.01 && H <= vb.height * 1.01) return;
+    const wmm = parseFloat(sv.style.width) || 0;
+    sv.setAttribute('viewBox', `${x0} ${y0} ${W} ${H}`);
+    if (wmm) sv.style.width = (wmm * W / vb.width).toFixed(2) + 'mm';
+    sv.style.aspectRatio = `${W}/${H}`;
+  });
+  root.querySelectorAll('.qb > .qc, .gblk > .gb').forEach(box => {
+    const lim = box.getBoundingClientRect().right + 0.5;
+    box.querySelectorAll('.bx, table.tb, svg.cn, img.im').forEach(el => {
+      if (el.closest('.ch') || el.parentElement.closest('.bx, table.tb')) return;
+      if (el.getBoundingClientRect().right <= lim) return;
+      const p = el.closest('.p');
+      if (p) { p.style.textIndent = '0'; p.style.paddingLeft = '0'; }
+      const r = el.getBoundingClientRect();
+      if (r.right > lim && r.width > 0) el.style.zoom = Math.max(0.6, (lim - r.left) / r.width).toFixed(3);
+    });
+  });
 }
 
 function blocksHTML() {
@@ -331,7 +361,7 @@ function blocksHTML() {
       let j = i; while (j + 1 < its.length && its[j + 1].ck === q.ck) j++;
       const rng = j > i ? ` (${i + 1}~${j + 1})` : '';
       const gg = (its.slice(i, j + 1).find(x => x.gv) || {}).gv || q.cl.g;
-      out.push({type: 'g', html: `<div class="gh">${gg.head}${rng}</div><div class="gb">${gg.body}</div>`});
+      out.push({type: 'g', ck: q.ck, html: `<div class="gh">${gg.head}${rng}</div><div class="gb">${gg.body}</div>`});
     }
     out.push({type: 'q', idx: i, html: `<div class="qn">${i + 1}</div><div class="qc">${withBlank(q)}</div><button type="button" class="sw" data-i="${i}">바꾸기</button>${q.vx ? '<span class="vx" title="원래 문제에서 숫자를 바꾼 문항">숫자 바뀜</span>' : ''}`});
   }
@@ -365,8 +395,12 @@ async function render() {
   meas.appendChild(phWrap);
   try { await document.fonts.ready; } catch (e) {}
   layoutChoices(meas);
+  fitWide(meas);
   const hmm = el => el.getBoundingClientRect().height / MM;
   blocks.forEach(b => { b.h = hmm(b.el); });
+  // 묶음 지문 높이(한글 파일에서 긴 지문은 단이 바뀌어도 되게 하려고)
+  test.gh = {};
+  blocks.forEach((b, i) => { if (b.type === 'g') test.gh[b.ck] = {g: b.h, q: blocks[i + 1] ? blocks[i + 1].h : 0}; });
   const phH = hmm(ph) + 4;
 
   // 쪽 나누기
@@ -667,6 +701,7 @@ async function saveHwp() {
       unitLabel: q => unitLabel(test.units.find(u => u.key === q.unitKey)), unitRange: unitRange(test.units),
       beh: test.datas[0].beh, withExp: st.withExp, withAns: st.withAns, fs: +st.fs,
       names: test.units.map(unitTitle), school: SCHOOL, choiceCols: chCols, mc,
+      gLong: q => { const h = test.gh && test.gh[q.ck]; return !!h && (h.g >= 110 || h.g + h.q > 240); },
     };
     const xml = await HWP.build(T);
     const data = new TextEncoder().encode(xml);
