@@ -610,77 +610,12 @@ function bind() {
   $('#renum').onclick = revary;
   $('#make').onclick = () => makeTest().catch(err => flash('문제를 불러오지 못했어요: ' + err.message));
   $('#redo').onclick = () => makeTest();
-  $('#print').onclick = doPrint;
   $('#hwp').onclick = saveHwp;
   $('#sheets').onclick = e => { const b = e.target.closest('.sw'); if (b) swapQ(+b.dataset.i); };
   let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fitScale, 120); });
 }
 
-// ---------- 인쇄 / 파일 ----------
-function doPrint() {
-  let fired = false;
-  const on = () => { fired = true; };
-  addEventListener('beforeprint', on, {once: true});
-  try { window.print(); } catch (e) {}
-  setTimeout(() => { removeEventListener('beforeprint', on); if (!fired) printFallback(); }, 800);
-}
-function printFallback() {
-  const d = document.createElement('div');
-  d.className = 'dlg';
-  d.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="dlgT"><h3 id="dlgT">이 창에서는 바로 인쇄가 막혀 있어요</h3><p>시험지를 HTML 파일로 받아서 브라우저로 열면 그 자리에서 인쇄할 수 있어요. 쪽 나눔은 지금 보이는 그대로예요.</p><div class="row"><button type="button" class="btn ghost" data-x>닫기</button><button type="button" class="btn main" style="width:auto" data-s>시험지 파일 받기</button></div></div>`;
-  d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); else if (e.target.closest('[data-s]')) { d.remove(); saveFile(); } };
-  document.body.appendChild(d);
-  d.querySelector('[data-s]').focus();
-}
-async function toDataURL(url) {
-  const r = await fetch(url);
-  const b = await r.blob();
-  return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
-}
-async function buildFile() {
-  const clone = $('#sheets').cloneNode(true);
-  clone.querySelectorAll('.sw').forEach(b => b.remove());
-  clone.querySelectorAll('.scaler').forEach(s => { s.style.zoom = ''; });
-  clone.querySelectorAll('.flash').forEach(s => s.classList.remove('flash'));
-  const jobs = [];
-  clone.querySelectorAll('img').forEach(im => { const src = im.getAttribute('src'); if (src && !src.startsWith('data:')) jobs.push(toDataURL(src).then(u => im.setAttribute('src', u))); });
-  clone.querySelectorAll('image').forEach(im => { const src = im.getAttribute('href'); if (src && !src.startsWith('data:')) jobs.push(toDataURL(src).then(u => im.setAttribute('href', u))); });
-  await Promise.all(jobs);
-  let css = '';
-  try { css = await (await fetch('q.css')).text(); } catch (e) {}
-  document.querySelectorAll('style').forEach(s => { css += '\n' + s.textContent; });
-  const title = `${st.subj} ${unitRange(test.units)} ${test.items.length}문항`;
-  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<style>${css}
-.pbar{position:sticky;top:0;z-index:3;display:flex;justify-content:center;gap:10px;padding:12px;background:rgba(233,231,225,.95)}
-@media print{.pbar{display:none}}</style></head><body><div class="pbar"><button class="btn main" style="width:auto" onclick="print()">인쇄하기</button></div><main class="main-area"><div class="sheets">${clone.innerHTML}</div></main></body></html>`;
-}
-async function saveFile() {
-  if (!test) return;
-  const btn = document.querySelector('.dlg [data-s]') || $('#hwp');
-  btn.disabled = true; const old = btn.textContent; btn.textContent = '만드는 중…';
-  try {
-    const html = await buildFile();
-    const name = `5-2 ${st.subj} ${unitRange(test.units)} ${test.items.length}문항.html`;
-    let done = false;
-    if (window.claude && typeof window.claude.use === 'function') {
-      try {
-        const dl = await window.claude.use('downloads');
-        if (dl) { await dl.save({filename: name, data: new Blob([html], {type: 'text/html'})}); done = true; }
-      } catch (e) { if (e && e.code === 'declined') done = true; }
-    }
-    if (!done) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([html], {type: 'text/html'}));
-      a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    }
-  } catch (e) { flash('파일을 만들지 못했어요: ' + (e.message || e)); }
-  btn.disabled = false; btn.textContent = old;
-}
-
+// ---------- 파일 ----------
 // ---------- 한글 파일 ----------
 async function saveHwp() {
   if (!test) return;
