@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>5-2 총괄평가 문제은행</title>
-<meta name="claude:search" content="5학년 2학기 국어·수학 총괄평가 대비 문제은행. 교과와 단원, 문항 수를 고르면 상·중·하 난이도 비율(자동 또는 직접 설정)에 맞춰 문제를 뽑아 A4 두 단 시험지와 이원 분류표·모범 답안을 만들어 준다. 학교 시험지 틀의 한글(.hwp) 파일로 내려받을 수 있는 시험지 생성기.">
+<meta name="claude:search" content="5학년 2학기 국어·수학·사회 총괄평가 대비 문제은행. 교과와 단원, 문항 수를 고르면 상·중·하 난이도 비율(자동 또는 직접 설정)에 맞춰 문제를 뽑아 A4 두 단 시험지와 이원 분류표·모범 답안을 만들어 준다. 학교 시험지 틀의 한글(.hwp) 파일로 내려받을 수 있는 시험지 생성기.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,7 +36,7 @@ body{background:var(--desk);color:var(--ink);font:15px/1.5 var(--sans)}
 .brand p{margin:4px 0 0;color:var(--mute);font-size:13px}
 .step h2{font-size:13px;font-weight:700;margin:0 0 8px;color:var(--mute)}
 .step h2 b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;margin-right:6px}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--ink);border-radius:10px;overflow:hidden}
 .seg button{all:unset;cursor:pointer;text-align:center;padding:11px 0;font-weight:700;font-size:16px}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .seg button:focus-visible,.btn:focus-visible,.unit:focus-within{outline:3px solid var(--pen);outline-offset:2px}
@@ -83,9 +83,9 @@ body{background:var(--desk);color:var(--ink);font:15px/1.5 var(--sans)}
 .btn.main.hwpbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--pen-d)}
 </style>
 <aside class="side" id="side">
-  <div class="brand"><h1>5학년 2학기<br>총괄평가 문제은행</h1><p>국어 577문항 · 수학 374문항, 원본 정답표의 난이도 그대로</p></div>
+  <div class="brand"><h1>5학년 2학기<br>총괄평가 문제은행</h1><p>국어·수학·사회, 원본 정답표의 난이도 그대로</p></div>
   <section class="step"><h2><b>1</b>교과</h2>
-    <div class="seg" role="group" aria-label="교과 선택"><button type="button" id="sub-k" aria-pressed="true">국어</button><button type="button" id="sub-m" aria-pressed="false">수학</button></div>
+    <div class="seg" role="group" aria-label="교과 선택"><button type="button" id="sub-k" aria-pressed="true">국어</button><button type="button" id="sub-m" aria-pressed="false">수학</button><button type="button" id="sub-s" aria-pressed="false">사회</button></div>
   </section>
   <section class="step"><h2><b>2</b>단원 <span style="font-weight:400">(여러 개 고를 수 있어요)</span></h2>
     <div class="units" id="units"></div>

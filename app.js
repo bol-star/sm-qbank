@@ -8,16 +8,20 @@ const PAGE = {top: 15, foot: 17, colH: 297 - 15 - 17, gap: 5, gGap: 1.5};
 let IDX = [];
 const cache = {};
 const SCHOOL = '생명초등학교';
-let st = {subj: '국어', units: {국어: [1], 수학: [1]}, n: 25, mode: 'auto', man: {상: 4, 중: 13, 하: 8}, fs: '1', withAns: true, withExp: true, vary: true};
+let st = {subj: '국어', units: {국어: [1], 수학: [1], 사회: [31]}, n: 25, mode: 'auto', man: {상: 4, 중: 13, 하: 8}, fs: '1', withAns: true, withExp: true, vary: true};
 let test = null;
 
 try { Object.assign(st, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
 if (!['1', '1.08', '1.16'].includes(String(st.fs))) st.fs = '1';
 delete st.school; delete st.title;
+st.units = Object.assign({국어: [1], 수학: [1], 사회: [31]}, st.units || {});
+if (!['국어', '수학', '사회'].includes(st.subj)) st.subj = '국어';
 function persist() { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} }
 
-const unitLabel = u => u.key === 'k7' ? '매체' : u.unit + '단원';
-const unitTitle = u => (u.key === 'k7' ? '매체' : u.unit) + '. ' + u.name;
+// 사회는 단원 값 31 → '3-1' (3단원 (1)주제)
+const uNum = u => u.subject === '사회' ? Math.floor(u.unit / 10) + '-' + (u.unit % 10) : u.unit;
+const unitLabel = u => u.key === 'k7' ? '매체' : u.subject === '사회' ? uNum(u) : u.unit + '단원';
+const unitTitle = u => (u.key === 'k7' ? '매체' : uNum(u)) + '. ' + u.name;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
@@ -41,7 +45,7 @@ function loadPack(key) {
   if (!imgPacks[key]) imgPacks[key] = getText('img/' + key + '.json').then(JSON.parse).catch(() => ({}));
   return imgPacks[key];
 }
-window.QB_IMG = name => { const m = /^([km]\d)/.exec(name); return m ? loadPack(m[1]).then(p => p[name] || null) : Promise.resolve(null); };
+window.QB_IMG = name => { const m = /^([kms]\d)/.exec(name); return m ? loadPack(m[1]).then(p => p[name] || null) : Promise.resolve(null); };
 function loadUnit(key) {
   if (!cache[key]) cache[key] = Promise.all([
     getText('data/' + key + '.json')
@@ -109,6 +113,8 @@ function prep(d) {
     d.pool.push(q);
   }
   d.clusters = [...clusters.values()];
+  // '위 문제 정답'처럼 앞 문항에 기대는 문항(dep): 그 앞 문항과 함께만 낸다
+  d.byN = new Map(d.pool.map(q => [q.n, q]));
   return d;
 }
 
@@ -163,7 +169,18 @@ function sampleUnit(d, counts, used) {
       let taken = per.get(cl.key) || 0;
       for (const q of shuffle(cl.qs)) {
         if (pass < 2 && taken >= 4) break;
-        if (need[q.diff] > 0 && !used.has(q.sig)) { out.push(q); used.add(q.sig); need[q.diff]--; taken++; }
+        if (need[q.diff] > 0 && !used.has(q.sig)) {
+          if (q.dep != null) {
+            const dp = d.byN.get(q.dep);
+            if (!dp) continue;
+            if (!used.has(dp.sig)) {
+              if (need[dp.diff] - (dp.diff === q.diff ? 1 : 0) <= 0) continue;
+              out.push(dp); used.add(dp.sig); need[dp.diff]--;
+              if (dp.ck === q.ck) taken++;
+            }
+          }
+          out.push(q); used.add(q.sig); need[q.diff]--; taken++;
+        }
       }
       per.set(cl.key, taken);
       if (taken && cl.psig) used.psig.set(cl.psig, cl.key);
@@ -176,13 +193,16 @@ function sampleUnit(d, counts, used) {
 // 단원 순 → 교과서 쪽수 순(묶음은 함께) → 원래 순서
 function order(items) {
   const first = new Map(), fpg = new Map();
+  const byN = new Map(items.map(q => [q.unitKey + ':' + q.n, q]));
+  // 앞 문항에 기대는 문항은 그 앞 문항 바로 뒤에
+  const sk = (q, k = 0) => { const p = q.dep != null && k < 5 && byN.get(q.unitKey + ':' + q.dep); return p && p !== q ? sk(p, k + 1) + 0.5 : q.n; };
   items.forEach(q => {
     const k = q.ck;
-    first.set(k, Math.min(first.has(k) ? first.get(k) : 1e9, q.n));
+    first.set(k, Math.min(first.has(k) ? first.get(k) : 1e9, sk(q)));
     fpg.set(k, Math.min(fpg.has(k) ? fpg.get(k) : 1e9, q.pg == null ? 999 : q.pg));
   });
   const uo = q => IDX.findIndex(u => u.key === q.unitKey);
-  return items.sort((a, b) => uo(a) - uo(b) || fpg.get(a.ck) - fpg.get(b.ck) || first.get(a.ck) - first.get(b.ck) || a.n - b.n);
+  return items.sort((a, b) => uo(a) - uo(b) || fpg.get(a.ck) - fpg.get(b.ck) || first.get(a.ck) - first.get(b.ck) || sk(a) - sk(b));
 }
 
 async function makeTest() {
@@ -215,7 +235,9 @@ function swapQ(idx) {
   used.psig = new Map();
   test.items.forEach(x => { if (x !== q && x.cl && x.cl.psig) used.psig.set(x.cl.psig, x.cl.key); });
   const inTest = new Set(test.items.map(x => x.ck));
-  const cands = d.pool.filter(x => x.diff === q.diff && !used.has(x.sig) && !psigBusy(used, x.cl));
+  if (test.items.some(x => x !== q && x.unitKey === q.unitKey && x.dep === q.n)) { flash('바로 뒤 문제가 이 문제의 답을 이어 묻고 있어서 이 문제는 바꿀 수 없어요.'); return; }
+  const inT = new Set(test.items.map(x => x.unitKey + ':' + x.n));
+  const cands = d.pool.filter(x => x.diff === q.diff && !used.has(x.sig) && !psigBusy(used, x.cl) && (x.dep == null || inT.has(x.unitKey + ':' + x.dep)));
   if (!cands.length) { flash(`${unitLabel(d.meta)}에는 바꿀 수 있는 ‘${q.diff}’ 문제가 더 없어요.`); return; }
   const near = cands.filter(x => x.ck === q.ck || inTest.has(x.ck));
   const pool = near.length && Math.random() < 0.6 ? near : cands;
@@ -296,6 +318,15 @@ function headerTitle() {
   return `<div class="tt n${Math.min(n, 4)}">${lines.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
 }
 function unitRange(us) {
+  if (st.subj === '사회') {
+    // 한 단원의 주제를 모두 골랐으면 'N단원', 아니면 '3-1'처럼
+    const majors = [...new Set(us.map(u => Math.floor(u.unit / 10)))];
+    return majors.map(m => {
+      const all = IDX.filter(u => u.subject === '사회' && Math.floor(u.unit / 10) === m);
+      const got = us.filter(u => Math.floor(u.unit / 10) === m);
+      return got.length === all.length ? m + '단원' : got.map(uNum).join(', ');
+    }).join(', ');
+  }
   const nums = us.map(u => u.unit).filter(v => !(st.subj === '국어' && v === 7));
   const media = us.some(u => u.key === 'k7');
   let t = '';
@@ -310,6 +341,23 @@ function unitRange(us) {
 // 객관식이면 발문 끝에 답 쓰는 괄호를 붙인다 (원본에 빈 괄호가 이미 있으면 그대로)
 function withBlank(q) {
   if (q._ab !== undefined) return q._ab;
+  // 원본 발문 끝의 '탭 + 답 괄호'는 줄 끝에서 쪼개지지 않는 괄호로 바꾼다 (한글 파일도 같은 자리에 괄호를 단다)
+  {
+    const TAIL = /\t\([\s\u00a0\u2002\u3000]*\)[\s\u00a0]*$/;
+    const t0 = document.createElement('div');
+    t0.innerHTML = q.html;
+    const p0 = [...t0.querySelectorAll(':scope > .p')].find(x => !x.classList.contains('e') && x.textContent.trim());
+    if (p0 && TAIL.test(p0.textContent) && !p0.textContent.replace(TAIL, '').includes('\t') && !p0.querySelector('.bx,table,svg,img')) {
+      const tw = document.createTreeWalker(p0, NodeFilter.SHOW_TEXT);
+      let last = null, tn;
+      while ((tn = tw.nextNode())) if (tn.data.length) last = tn;
+      if (last && TAIL.test(last.data)) {
+        last.data = last.data.replace(TAIL, '');
+        p0.insertAdjacentHTML('beforeend', '<span class="ab">(<i></i>)</span>');
+        return (q._ab = t0.innerHTML);
+      }
+    }
+  }
   const mc = q.html.includes('class="chs"') || /^\s*[①②③④⑤]/.test(q.ans || '');
   if (!mc) return (q._ab = q.html);
   const t = document.createElement('div');
@@ -546,6 +594,7 @@ function renderUnits() {
   $('#units').innerHTML = list.map(u => `<label class="unit"><input type="checkbox" value="${u.unit}" ${sel.includes(u.unit) ? 'checked' : ''}><span class="nm">${esc(unitTitle(u))}</span><span class="ct">${u.n}문항<br>상 <i>${u.d.상}</i> · 중 ${u.d.중} · 하 ${u.d.하}</span></label>`).join('');
   $('#sub-k').setAttribute('aria-pressed', st.subj === '국어');
   $('#sub-m').setAttribute('aria-pressed', st.subj === '수학');
+  $('#sub-s').setAttribute('aria-pressed', st.subj === '사회');
   $('#withExp').closest('label').style.display = st.subj === '수학' ? '' : 'none';
   $('#vary').closest('label').style.display = st.subj === '수학' ? '' : 'none';
   updateCount();
@@ -580,6 +629,7 @@ function flash(t) { const m = $('#msg'); m.hidden = false; m.textContent = t; }
 function bind() {
   $('#sub-k').onclick = () => { st.subj = '국어'; renderUnits(); persist(); };
   $('#sub-m').onclick = () => { st.subj = '수학'; renderUnits(); persist(); };
+  $('#sub-s').onclick = () => { st.subj = '사회'; renderUnits(); persist(); };
   $('#units').onchange = () => { st.units[st.subj] = [...document.querySelectorAll('#units input:checked')].map(x => +x.value); updateCount(); persist(); };
   $('#toggleAll').onclick = () => {
     const all = IDX.filter(u => u.subject === st.subj).map(u => u.unit);
@@ -665,7 +715,8 @@ fetch('data/index.json').then(r => r.json()).then(idx => {
   IDX = idx;
   const k = idx.filter(u => u.subject === '국어').reduce((s, u) => s + u.n, 0);
   const m = idx.filter(u => u.subject === '수학').reduce((s, u) => s + u.n, 0);
-  $('.brand p').textContent = `국어 ${k}문항 · 수학 ${m}문항 (원본 난이도 그대로)`;
+  const so = idx.filter(u => u.subject === '사회').reduce((s, u) => s + u.n, 0);
+  $('.brand p').textContent = `국어 ${k}문항 · 수학 ${m}문항` + (so ? ` · 사회 ${so}문항` : '') + ' (원본 난이도 그대로)';
   bind();
   renderUnits();
 }).catch(() => flash('문제 목록을 불러오지 못했어요. 페이지를 새로 고쳐 주세요.'));
